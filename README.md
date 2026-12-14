@@ -103,3 +103,31 @@ J'ai effectué plusieurs tests :
 - `node ace movies:sync 1 --all` : la combinaison incorrecte a été refusée.
 
 Le `npm run typecheck` ne signale plus d'erreur dans ma nouvelle commande. Il reste deux erreurs déjà présentes dans le projet : une variable inutilisée dans `reviews_controller.ts` et un problème de type dans `api_provider.ts`.
+
+## Étape 6 — Import des prochaines sorties
+
+Pour cette étape, j'ai ajouté une fonctionnalité permettant de récupérer les films prochainement à l'affiche en France depuis TMDB.
+
+J'ai commencé par ajouter une méthode `upcoming()` dans `tmdb_service.ts`. Elle utilise la route Upcoming de TMDB avec la région `FR` et la langue française. Elle permet également de récupérer le nombre total de pages disponibles.
+
+J'ai ensuite créé `upcoming_movie_import_service.ts` pour gérer l'import. Le service récupère plusieurs pages de résultats, avec une limite de cinq pages, puis conserve les films qui ont une date de sortie valide et qui sortent aujourd'hui ou plus tard. J'utilise le fuseau horaire `Europe/Paris` pour déterminer la date du jour.
+
+Les données sont converties avec le mapper déjà créé à l'étape 2. Avant l'enregistrement, le service vérifie quels films existent déjà dans la base grâce à leur identifiant TMDB. Il utilise ensuite `updateOrCreateMany()` pour ajouter les nouveaux films ou mettre à jour ceux qui existent déjà. Cela évite de créer plusieurs fois le même film.
+
+J'ai également créé le job `ImportUpcomingMovies` dans `app/jobs/import_upcoming_movies.ts`. Il utilise le service d'import et enregistre le résultat dans les logs. J'ai ensuite créé la commande `movies:upcoming` dans `commands/movies_upcoming.ts`. Elle permet de lancer l'import directement ou de l'ajouter à la file `tmdb` avec l'option `--queue`.
+
+J'ai repris le même service dans le seeder `movie_seeder.ts`, afin que l'import des prochaines sorties utilise le même traitement que la commande.
+
+Enfin, j'ai ajouté une deuxième planification dans `start/scheduler.ts`. L'import des prochaines sorties est prévu chaque jour à 2 h du matin, avant la synchronisation complète du catalogue qui reste programmée à 3 h. Les deux planifications utilisent le fuseau horaire `Europe/Paris`.
+
+### Vérifications effectuées
+
+J'ai d'abord compté les films dont la date de sortie est aujourd'hui ou plus tard avec le REPL d'AdonisJS. J'en avais 48 avant l'import.
+
+J'ai ensuite lancé deux fois la commande `node ace movies:upcoming`. À chaque exécution, le résultat était de 0 film ajouté et 46 films mis à jour. Le nombre de films à venir est resté à 48 après le premier import.
+
+J'ai également testé l'ajout du job dans la file avec `node ace movies:upcoming --queue`. Le worker a bien exécuté le job et les logs ont confirmé l'import de 46 films mis à jour.
+
+Pour terminer, j'ai vérifié les planifications avec `node ace queue:scheduler:list`. Les deux planifications sont actives : `daily-upcoming-movies-import` à 2 h et `daily-movie-sync` à 3 h.
+
+Le `npm run typecheck` ne signale pas de nouvelle erreur liée aux fichiers de cette étape. Les deux erreurs déjà présentes dans `reviews_controller.ts` et `api_provider.ts` sont toujours les seules signalées.

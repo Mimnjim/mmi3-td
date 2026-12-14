@@ -17,8 +17,14 @@
 */
 
 
-
+import ImportUpcomingMovies from '#jobs/import_upcoming_movies'
 import SyncAllMovies from '#jobs/sync_all_movies'
+
+await ImportUpcomingMovies.schedule({})
+  .id('daily-upcoming-movies-import')
+  .cron('0 2 * * *')
+  .timezone('Europe/Paris')
+  .run()
 
 await SyncAllMovies.schedule({})
   .id('daily-movie-sync')

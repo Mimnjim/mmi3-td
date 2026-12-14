@@ -43,6 +43,29 @@ export class TmdbService {
   }
 
   /**
+   * Récupère une page de prochaines sorties en France.
+   */
+  async upcoming(page: number = 1): Promise<{
+    results: TmdbMovie[]
+    totalPages: number
+  }> {
+    const response = await this.#client
+      .get('movie/upcoming', {
+        searchParams: {
+          page,
+          language: 'fr-FR',
+          region: 'FR',
+        },
+      })
+      .json<{ results: TmdbMovie[]; total_pages: number }>()
+
+    return {
+      results: response.results,
+      totalPages: response.total_pages,
+    }
+  }
+
+  /**
    * Récupère les détails d'un film à partir de son identifiant TMDB.
    * Retourne null si le film n'existe pas.
    */
