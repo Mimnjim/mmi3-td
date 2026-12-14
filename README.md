@@ -71,3 +71,15 @@ J'ai testé les deux jobs depuis le REPL d'AdonisJS. J'ai pu les ajouter à la f
 Créer un job par film permet de traiter chaque synchronisation indépendamment. Si un film provoque une erreur, cela n'empêche pas les autres films d'être synchronisés. On peut également retenter uniquement le job qui a échoué, sans devoir recommencer toute la synchronisation du catalogue.
 
 Cela permet aussi au worker de répartir les tâches et de mieux gérer la charge de travail.
+
+## Étape 4 — Planification de la synchronisation quotidienne
+
+J'ai ensuite ajouté une planification dans le fichier `start/scheduler.ts` pour lancer automatiquement la synchronisation de tout le catalogue chaque jour à 3 h du matin.
+
+J'utilise une expression cron (`0 3 * * *`) avec le fuseau horaire `Europe/Paris`, afin que l'exécution respecte l'heure locale, y compris lors des changements d'heure.
+
+J'ai également attribué un identifiant fixe à cette planification (`daily-movie-sync`). Cela permet de retrouver la même planification lorsque l'application redémarre, plutôt que d'en créer une nouvelle à chaque fois.
+
+Pour vérifier son fonctionnement sans attendre 3 h du matin, j'ai utilisé le REPL d'AdonisJS pour retrouver la planification et déclencher son exécution manuellement avec `schedule.trigger()`.
+
+Le worker a ensuite traité le job de synchronisation globale, qui a ajouté 99 jobs individuels dans la file `tmdb`. Les logs ont confirmé leur traitement.

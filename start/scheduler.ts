@@ -15,3 +15,13 @@
 |     .run()
 |
 */
+
+
+
+import SyncAllMovies from '#jobs/sync_all_movies'
+
+await SyncAllMovies.schedule({})
+  .id('daily-movie-sync')
+  .cron('0 3 * * *')
+  .timezone('Europe/Paris')
+  .run()
