@@ -41,6 +41,27 @@ export class TmdbService {
 
     return response.results
   }
+
+  /**
+   * Récupère les détails d'un film à partir de son identifiant TMDB.
+   * Retourne null si le film n'existe pas.
+   */
+  async details(tmdbId: number): Promise<TmdbMovie | null> {
+    const response = await this.#client.get(`movie/${tmdbId}`, {
+      searchParams: { language: 'fr-FR' },
+      throwHttpErrors: false,
+    })
+
+    if (response.status === 404) {
+      return null
+    }
+
+    if (!response.ok) {
+      throw new Error(`Erreur TMDB (${response.status}) pour le film ${tmdbId}`)
+    }
+
+    return response.json<TmdbMovie>()
+  }
 }
 
 export default new TmdbService()
