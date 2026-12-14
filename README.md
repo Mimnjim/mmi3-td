@@ -131,3 +131,23 @@ J'ai également testé l'ajout du job dans la file avec `node ace movies:upcomin
 Pour terminer, j'ai vérifié les planifications avec `node ace queue:scheduler:list`. Les deux planifications sont actives : `daily-upcoming-movies-import` à 2 h et `daily-movie-sync` à 3 h.
 
 Le `npm run typecheck` ne signale pas de nouvelle erreur liée aux fichiers de cette étape. Les deux erreurs déjà présentes dans `reviews_controller.ts` et `api_provider.ts` sont toujours les seules signalées.
+
+## Étape 7 — Affichage des prochaines sorties sur l'accueil
+
+Pour cette étape, j'ai ajouté un rail « Prochainement au cinéma » sur la page d'accueil.
+
+J'ai modifié `home_controller.ts` pour récupérer les films dont la date de sortie est aujourd'hui ou plus tard, en utilisant le fuseau horaire `Europe/Paris`. La requête trie les films par date de sortie croissante et en récupère six au maximum.
+
+J'ai ajouté la date complète de sortie dans la méthode `toSummary()` de `movie_transformer.ts`, afin de pouvoir l'utiliser dans les cartes de films.
+
+J'ai ensuite adapté `movie_card.tsx` pour pouvoir afficher la date au format français, sans afficher l'année seule ni la note. Dans `movie_rail.tsx`, j'ai ajouté deux propriétés facultatives pour choisir l'affichage de la date et masquer le lien « Tout voir ». Ces options ne sont activées que pour le nouveau rail.
+
+Enfin, j'ai ajouté le rail à `home.tsx`, sous les trois rails déjà présents. Le composant ne s'affiche pas si la liste des films est vide. Je n'ai pas modifié la bannière principale ni le fonctionnement des autres rails.
+
+### Vérifications effectuées
+
+J'ai vérifié le rendu de la page d'accueil dans le navigateur. Le nouveau rail s'affiche correctement avec les dates en français, sans note ni lien « Tout voir ».
+
+J'ai également lancé `npx tsc --noEmit --project inertia/tsconfig.json`. Deux erreurs déjà présentes dans le projet sont toujours signalées : une variable `request` inutilisée dans `reviews_controller.ts` et un problème de type dans `api_provider.ts`. Aucune nouvelle erreur liée à cette étape n'a été relevée.
+
+La commande `git diff --check` ne signale pas d'erreur.
