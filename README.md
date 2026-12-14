@@ -8,7 +8,7 @@ Le but de ce TP est d'ajouter de nouvelles fonctionnalités au projet existant, 
 
 Pour cela, j'utilise AdonisJS et son système de files d'attente, qui permet d'exécuter certaines tâches en arrière-plan sans bloquer le fonctionnement du site.
 
-## Mise en place
+## Étape 0 — Mise en place du projet
 
 J'ai commencé par créer un fork du dépôt fourni par l'enseignant sur GitHub, puis je l'ai cloné sur mon ordinateur pour pouvoir travailler dessus.
 
@@ -18,7 +18,7 @@ J'ai également généré la clé de l'application avec `node ace generate:key`,
 
 Enfin, j'ai vérifié que le projet fonctionnait correctement en lançant le serveur avec `npm run dev`.
 
-## Mise en place des files d'attente
+## Étape 1 — Mise en place des files d'attente
 
 Pour pouvoir exécuter des tâches en arrière-plan, j'ai installé le paquet `@adonisjs/queue` avec la commande `node ace add @adonisjs/queue`.
 
@@ -32,7 +32,17 @@ Pour vérifier que le worker pouvait démarrer et écouter ces deux files, j'ai 
 
 Le worker s'est bien lancé. Le message indiquant qu'aucun job n'a été trouvé était normal à ce moment-là, car je n'avais pas encore créé de tâches.
 
-## Première synchronisation avec TMDB
+### Comprendre le fonctionnement des files d'attente
+
+**Quels processus tournent quand l'application fonctionne ? Qui enregistre une planification, qui l'exécute ?**
+
+L'application fonctionne avec plusieurs rôles distincts. Le serveur HTTP reçoit les demandes des utilisateurs et leur renvoie les pages du site. Le worker fonctionne séparément : il récupère les tâches enregistrées dans les files d'attente et les exécute en arrière-plan.
+
+Les tâches récurrentes sont déclarées dans le système de planification de l'application. Celui-ci permet de définir à quel moment un job doit être ajouté à une file d'attente. Le worker prend ensuite en charge son exécution.
+
+L'intérêt de ce fonctionnement est de ne pas bloquer le serveur pendant les traitements plus longs. Les tâches sont enregistrées dans la base de données et peuvent être retentées en cas d'erreur, contrairement à une simple tâche lancée directement pendant une requête HTTP.
+
+## Étape 2 — Première synchronisation avec TMDB
 
 J'ai ensuite commencé à travailler sur la mise à jour des informations des films déjà présents dans la base de données.
 
@@ -44,6 +54,20 @@ Enfin, j'ai créé `movie_sync_service.ts`. Ce service compare les informations 
 
 Pour tester le fonctionnement, j'ai utilisé le REPL d'AdonisJS afin de récupérer un film de la base de données et de lancer sa synchronisation. Le test a renvoyé une liste vide (`[]`), ce qui signifie qu'aucune différence n'a été détectée pour ce film.
 
-## Suite du TP
+## Étape 3 — Jobs de synchronisation
 
-Les prochaines étapes consistent à mettre en place les jobs de synchronisation, leur planification automatique, l'importation des prochains films et le système d'alertes par e-mail.
+Pour cette étape, j'ai créé deux jobs dans le dossier `app/jobs`.
+
+Le premier, `sync_movie.ts`, permet de synchroniser un film précis. Il reçoit son identifiant dans la base de données, récupère le film puis utilise le service `movie_sync_service.ts` créé précédemment. Si le film n'existe plus dans la base, le job s'arrête avec un avertissement dans les logs. Si TMDB ne trouve pas le film, il s'arrête également sans provoquer de nouvelle tentative.
+
+Le second, `sync_all_movies.ts`, permet de lancer la synchronisation de tout le catalogue. Il récupère les identifiants des films présents en base et ajoute un job individuel pour chacun dans la file `tmdb`.
+
+Les deux jobs utilisent la file `tmdb`. Les erreurs temporaires peuvent être retentées grâce à la configuration des tentatives et du délai progressif dans `config/queue.ts`. En cas d'échec définitif, un message est enregistré dans les logs.
+
+J'ai testé les deux jobs depuis le REPL d'AdonisJS. J'ai pu les ajouter à la file et vérifier leur exécution en lançant le worker avec `node ace queue:work --queue=tmdb --hmr`. La synchronisation globale a ajouté 99 jobs individuels. Les logs ont montré que certains films étaient déjà à jour et que d'autres avaient été modifiés depuis TMDB.
+
+### Pourquoi créer un job par film plutôt qu'un seul job qui boucle sur tout le catalogue ?
+
+Créer un job par film permet de traiter chaque synchronisation indépendamment. Si un film provoque une erreur, cela n'empêche pas les autres films d'être synchronisés. On peut également retenter uniquement le job qui a échoué, sans devoir recommencer toute la synchronisation du catalogue.
+
+Cela permet aussi au worker de répartir les tâches et de mieux gérer la charge de travail.
