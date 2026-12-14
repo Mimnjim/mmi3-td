@@ -83,3 +83,23 @@ J'ai également attribué un identifiant fixe à cette planification (`daily-mov
 Pour vérifier son fonctionnement sans attendre 3 h du matin, j'ai utilisé le REPL d'AdonisJS pour retrouver la planification et déclencher son exécution manuellement avec `schedule.trigger()`.
 
 Le worker a ensuite traité le job de synchronisation globale, qui a ajouté 99 jobs individuels dans la file `tmdb`. Les logs ont confirmé leur traitement.
+
+## Étape 5 — Création de la commande `movies:sync`
+
+J'ai créé une commande Ace avec `node ace make:command movies:sync`, dans le fichier `commands/movies_sync.ts`.
+
+Elle permet de synchroniser un film directement avec son identifiant, ou de lancer la synchronisation de tout le catalogue avec `--all`. L'option `--queue` permet de placer le travail dans la file `tmdb` au lieu de l'exécuter immédiatement.
+
+Pour éviter de refaire le même code, la commande réutilise le service `movie_sync_service` et les jobs `SyncMovie` et `SyncAllMovies` créés aux étapes précédentes.
+
+J'ai ajouté des vérifications pour refuser les identifiants invalides, les films absents de la base et les combinaisons d'arguments incorrectes. La commande affiche aussi les changements détectés ou indique qu'un film est déjà à jour.
+
+J'ai effectué plusieurs tests :
+- `node ace movies:sync 1` : le film était déjà à jour.
+- `node ace movies:sync 1 --queue` : la demande a été ajoutée à la file.
+- `node ace movies:sync --all --queue` : la synchronisation du catalogue a été ajoutée à la file.
+- `node ace movies:sync --all` : les 99 films ont été vérifiés, sans modification ni erreur.
+- `node ace movies:sync 999999` : le film introuvable a été signalé.
+- `node ace movies:sync 1 --all` : la combinaison incorrecte a été refusée.
+
+Le `npm run typecheck` ne signale plus d'erreur dans ma nouvelle commande. Il reste deux erreurs déjà présentes dans le projet : une variable inutilisée dans `reviews_controller.ts` et un problème de type dans `api_provider.ts`.
