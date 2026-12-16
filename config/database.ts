@@ -39,7 +39,7 @@ const dbConfig = defineConfig({
       },
 
       schemaGeneration: {
-        excludeTables: ['jobs', 'schedules'],
+        excludeTables: ['queue_jobs', 'queue_schedules'],
       },
 
     },

@@ -252,3 +252,63 @@ J'ai ensuite effectué les vérifications suivantes :
 - Le worker a traité les deux jobs et MailDev a reçu exactement deux nouveaux e-mails, un pour chaque utilisateur.
 
 Ces tests confirment que la commande fonctionne avec le système de files d'attente existant et que deux lancements consécutifs ne provoquent pas de doublons dans les conditions testées.
+
+
+---
+
+## Bilan du projet
+
+### Fonctionnement général
+
+Le projet utilise des services pour communiquer avec l'API TMDB et gérer les informations des films. Les traitements qui prennent du temps, comme l'envoi des e-mails, sont exécutés en arrière-plan grâce aux files d'attente et au worker. Le scheduler permet de lancer automatiquement certaines tâches à des horaires définis. Une commande Ace permet également de déclencher manuellement les alertes et de vérifier leur fonctionnement avec l'option --dry-run.
+
+### Utilisation de l'intelligence artificielle
+
+J'ai utilisé ChatGPT pour m'accompagner pendant le TP. Je lui ai notamment demandé de m'aider à comprendre les étapes, à organiser les fichiers, à écrire et corriger du code, ainsi qu'à analyser les résultats des commandes dans le terminal.
+
+J'ai avancé étape par étape en exécutant les commandes et en vérifiant les résultats sur mon propre projet. Les propositions ont donc été testées avant de considérer une fonctionnalité comme terminée.
+
+Certaines propositions ont également été adaptées après vérification. Par exemple, lors de la dernière vérification, les tables techniques de la file d'attente étaient encore présentes dans `database/schema.ts`. La configuration excluait les noms `jobs` et `schedules`, alors que les véritables tables SQLite s'appelaient `queue_jobs` et `queue_schedules`. J'ai corrigé les noms dans `config/database.ts`, puis relancé `node ace schema:generate`. Les deux classes techniques ont alors disparu du fichier généré.
+
+Je n'ai pas utilisé de skills spécifiques au projet ni créé de fichiers de skills.
+
+Le dépôt contient également un fichier `AGENTS.md`. Il regroupe des consignes sur le contexte du projet, les contraintes du TP, les conventions de développement, la sécurité et la méthode de travail avec un agent IA. Je ne me suis cependant pas appuyé directement sur ce fichier pendant les échanges car j'ai travaillé avec ChatGPT.
+
+### Difficultés rencontrées et corrections
+
+Pendant le TP, j'ai notamment rencontré les difficultés suivantes :
+
+- **Compréhension des files d'attente :** il a fallu distinguer le serveur HTTP, le scheduler et le worker. Les tests avec les commandes Ace et les logs m'ont permis de comprendre leur rôle respectif.
+- **Gestion des erreurs TMDB :** j'ai dû différencier les erreurs temporaires des films introuvables afin de ne pas relancer inutilement certains jobs.
+- **Gestion des e-mails :** MailDev m'a permis de tester les envois sans utiliser un véritable service d'envoi d'e-mails.
+- **Prévention des doublons :** les colonnes `alert_queued` et `alert_sent` permettent de suivre l'état des alertes et d'éviter les renvois dans les situations testées.
+- **Exclusion des tables techniques :** j'ai corrigé la configuration de génération des schémas pour exclure les véritables noms des tables de queue. La régénération a confirmé la correction.
+
+Il reste deux erreurs TypeScript déjà présentes dans le projet et qui ne sont pas liées aux fonctionnalités ajoutées pendant ce TP : une variable inutilisée dans `reviews_controller.ts` et une incompatibilité de type dans `api_provider.ts`.
+
+### Commandes utiles pour lancer le projet
+
+Pour retrouver les principales commandes utilisées pendant le développement :
+- Installer les dépendances : `npm install`
+- Lancer le serveur : `npm run dev`
+- Lancer MailDev : `npx maildev`
+- Démarrer le worker : `node ace queue:work --queue=tmdb,mails --hmr`
+- Importer les prochaines sorties : `node ace movies:upcoming`
+- Synchroniser le catalogue : `node ace movies:sync --all --queue`
+- Simuler les alertes : `node ace notify:movie-releases --dry-run`
+- Lancer les alertes manuellement : `node ace notify:movie-releases`
+- Afficher les planifications : `node ace queue:scheduler:list`
+- Régénérer les schémas : `node ace schema:generate`
+
+### Vérifications finales
+
+À la fin du TP, j'ai vérifié les points suivants :
+
+- Les commandes créées sont disponibles dans `node ace list`.
+- Les trois planifications quotidiennes sont actives dans le scheduler.
+- Les e-mails de confirmation et les alertes de sortie ont été reçus dans MailDev.
+- Les tests avec deux utilisateurs suivant le même film ont confirmé l'envoi d'un e-mail à chacun, sans doublon dans les conditions testées.
+- La commande `git diff --check` ne signale pas d'erreur.
+- La génération des schémas n'inclut plus les tables techniques `queue_jobs` et `queue_schedules`.
+- La vérification TypeScript signale toujours les deux erreurs préexistantes mentionnées plus haut.
+
