@@ -8,8 +8,10 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
 export class MovieFollowSchema extends BaseModel {
-  static $columns = ['alertSent', 'createdAt', 'id', 'movieId', 'updatedAt', 'userId'] as const
+  static $columns = ['alertQueued', 'alertSent', 'createdAt', 'id', 'movieId', 'updatedAt', 'userId'] as const
   $columns = MovieFollowSchema.$columns
+  @column()
+  declare alertQueued: boolean
   @column()
   declare alertSent: boolean
   @column.dateTime({ autoCreate: true })

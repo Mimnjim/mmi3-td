@@ -197,3 +197,32 @@ J'ai testé le suivi d'un film à venir depuis son écran de détail. Les bouton
 MailDev a bien reçu trois e-mails de confirmation avec l'objet « Confirmation de suivi d’un film ». Les messages contenaient l'adresse du compte connecté et le contenu attendu.
 
 Ces tests confirment le fonctionnement de l'enregistrement du suivi et de l'envoi des e-mails de confirmation en arrière-plan.
+
+## Étape 9 — Alertes quotidiennes le jour de la sortie
+
+L'objectif de cette étape est d'envoyer automatiquement un mail aux utilisateurs qui suivent un film dont la date de sortie est arrivée.
+
+J'ai ajouté une colonne `alert_queued` dans la table `movie_follows`. Elle permet de savoir si une alerte a déjà été placée dans la file d'attente. La colonne `alert_sent` permet de savoir si le mail a bien été envoyé.
+
+J'ai créé deux jobs :
+- `NotifyMovieReleases` recherche les suivis qui n'ont pas encore reçu d'alerte et dont le film est sorti ou sort aujourd'hui. Il ajoute ensuite un job d'envoi dans la file `mails` pour chaque suivi éligible.
+- `SendMovieReleaseAlert` récupère le suivi, l'utilisateur et le film, puis envoie le mail. Après l'envoi, il passe `alert_sent` à `true` et remet `alert_queued` à `false`.
+
+J'ai également créé `MovieReleaseNotification`, qui contient le sujet et le texte du mail envoyé à l'utilisateur.
+
+Dans `start/scheduler.ts`, j'ai programmé le job `NotifyMovieReleases` tous les jours à 8 h, dans le fuseau horaire `Europe/Paris`. Il est donc exécuté après la synchronisation du catalogue prévue à 3 h.
+
+Les mails sont envoyés par la file `mails`, grâce au worker. Cela évite de faire attendre une requête HTTP pendant l'envoi : le traitement est effectué en arrière-plan par le worker.
+
+**Vérifications effectuées :**
+- Le scheduler affiche bien les trois tâches quotidiennes comme actives.
+- Un suivi éligible a été trouvé pour le film *Avengers : Doomsday*.
+- Le premier lancement a ajouté un job dans la file (`count: 1`) et le mail a bien été reçu dans MailDev.
+- Après l'envoi, `alert_sent` vaut `1` et `alert_queued` vaut `0` dans la base SQLite.
+- Un deuxième lancement n'a ajouté aucun job (`count: 0`) et aucun deuxième mail n'a été reçu.
+- J'ai arrêté MailDev pour simuler un échec d'envoi. Le job a atteint le nombre maximal de tentatives et son traitement `failed()` a remis le suivi à disposition en réinitialisant `alert_queued`.
+- J'ai ensuite vérifié l'envoi à deux utilisateurs suivant le même film *Avengers : Doomsday*. Chacun a reçu son mail et les deux suivis sont passés à `alert_sent = 1` et `alert_queued = 0`. Le premier utilisateur n'a pas reçu de doublon.
+
+Ces tests confirment que les alertes sont traitées indépendamment pour chaque utilisateur et que plusieurs lancements ne provoquent pas de doublons dans les conditions testées.
+
+**Réponse à la question :** l'envoi des alertes ne ralentit pas les requêtes HTTP, car il n'est pas déclenché depuis un contrôleur. Le scheduler ajoute des jobs dans la file `mails`, puis un worker indépendant les exécute en arrière-plan. Le serveur peut donc continuer à répondre aux utilisateurs pendant l'envoi des mails.

@@ -19,6 +19,7 @@
 
 import ImportUpcomingMovies from '#jobs/import_upcoming_movies'
 import SyncAllMovies from '#jobs/sync_all_movies'
+import NotifyMovieReleases from '#jobs/notify_movie_releases'
 
 await ImportUpcomingMovies.schedule({})
   .id('daily-upcoming-movies-import')
@@ -29,5 +30,11 @@ await ImportUpcomingMovies.schedule({})
 await SyncAllMovies.schedule({})
   .id('daily-movie-sync')
   .cron('0 3 * * *')
+  .timezone('Europe/Paris')
+  .run()
+
+await NotifyMovieReleases.schedule({})
+  .id('daily-movie-release-alerts')
+  .cron('0 8 * * *')
   .timezone('Europe/Paris')
   .run()
