@@ -138,6 +138,32 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/session_controller').default['destroy']>>>
     }
   }
+  'movies.follow': {
+    methods: ["POST"]
+    pattern: '/movies/:id/follow'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/movie_follows_controller').default['follow']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/movie_follows_controller').default['follow']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/movie_follows_controller').default['follow']>>>
+    }
+  }
+  'movies.unfollow': {
+    methods: ["POST"]
+    pattern: '/movies/:id/unfollow'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/movie_follows_controller').default['unfollow']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/movie_follows_controller').default['unfollow']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/movie_follows_controller').default['unfollow']>>>
+    }
+  }
 }
 
 export namespace Route {

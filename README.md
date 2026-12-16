@@ -151,3 +151,49 @@ J'ai vérifié le rendu de la page d'accueil dans le navigateur. Le nouveau rail
 J'ai également lancé `npx tsc --noEmit --project inertia/tsconfig.json`. Deux erreurs déjà présentes dans le projet sont toujours signalées : une variable `request` inutilisée dans `reviews_controller.ts` et un problème de type dans `api_provider.ts`. Aucune nouvelle erreur liée à cette étape n'a été relevée.
 
 La commande `git diff --check` ne signale pas d'erreur.
+
+## Étape 8 — Suivi des films et e-mail de confirmation
+
+Pour cette étape, j'ai ajouté une fonctionnalité permettant aux utilisateurs connectés de suivre les films à venir afin de recevoir une alerte lorsqu'ils sortiront au cinéma.
+
+J'ai commencé par créer une migration pour ajouter la table `movie_follows`. Elle permet d'associer un utilisateur à un film, avec un champ `alert_sent` pour savoir si l'alerte de sortie a déjà été envoyée. Une contrainte d'unicité sur le couple utilisateur/film évite qu'un même utilisateur suive plusieurs fois le même film.
+
+J'ai ensuite créé le modèle `MovieFollow` dans `app/models/movie_follow.ts` et ajouté les relations nécessaires dans les modèles `User` et `Movie`.
+
+Dans `movie.ts`, j'ai également ajouté la propriété `isUpcoming`, qui permet de vérifier si la date de sortie du film est aujourd'hui ou plus tard. J'ai transmis cette information avec le transformer pour pouvoir l'utiliser dans l'interface.
+
+J'ai ensuite modifié la page `inertia/pages/movies/show.tsx` pour afficher un bouton « M'avertir à la sortie » lorsqu'un utilisateur connecté consulte un film à venir. Si l'utilisateur suit déjà le film, le bouton devient « Ne plus suivre ».
+
+Le contrôleur `movie_follows_controller.ts` gère les deux actions. Lorsqu'un utilisateur suit un film, le contrôleur vérifie que le film est encore à venir et qu'il ne le suit pas déjà, puis enregistre le suivi en base de données. Il est également possible de supprimer ce suivi.
+
+### Envoi de l'e-mail de confirmation
+
+J'ai installé et configuré le paquet `@adonisjs/mail` pour gérer les e-mails. J'ai créé `follow_confirmation_notification.ts` dans `app/mails` pour préparer le contenu du message, avec le nom de l'utilisateur et le titre du film.
+
+J'ai également créé le job `send_follow_confirmation.ts`. Il récupère l'utilisateur et le film à partir de leurs identifiants, puis utilise la classe de notification pour envoyer l'e-mail.
+
+L'envoi est placé dans la file `mails`. Ainsi, le contrôleur ne bloque pas la requête HTTP en attendant l'envoi du message : il ajoute simplement le job à la file, puis le worker s'occupe de l'exécuter en arrière-plan.
+
+### Vérifications effectuées
+
+Pour tester les e-mails sans les envoyer réellement à une adresse, j'ai installé MailDev avec `npm install --save-dev maildev`.
+
+J'ai lancé MailDev avec :
+
+`npx maildev`
+
+Son serveur SMTP utilise le port `1025` et son interface de consultation est disponible sur `http://localhost:1080`. Ces paramètres correspondent à la configuration SMTP du projet.
+
+J'ai ensuite lancé le worker avec :
+
+`node ace queue:work --queue=tmdb,mails --hmr`
+
+Et le serveur de développement avec :
+
+`npm run dev`
+
+J'ai testé le suivi d'un film à venir depuis son écran de détail. Les boutons de suivi et de désabonnement s'affichent correctement et le worker traite les tâches ajoutées à la file `mails`.
+
+MailDev a bien reçu trois e-mails de confirmation avec l'objet « Confirmation de suivi d’un film ». Les messages contenaient l'adresse du compte connecté et le contenu attendu.
+
+Ces tests confirment le fonctionnement de l'enregistrement du suivi et de l'envoi des e-mails de confirmation en arrière-plan.

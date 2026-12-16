@@ -13,6 +13,7 @@ export default class MovieTransformer extends BaseTransformer<Movie> {
       releaseYear: this.resource.releaseYear,
       releaseDate: this.resource.releaseDate?.toISODate() ?? null,
       voteAverage: this.resource.voteAverage,
+      isUpcoming: this.resource.isUpcoming,
     }
   }
 

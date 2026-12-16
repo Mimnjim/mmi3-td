@@ -29,5 +29,11 @@ router
 router
   .group(() => {
     router.post('logout', [controllers.Session, 'destroy'])
+
+    router.post('movies/:id/follow', [controllers.MovieFollows, 'follow'])
+      .as('movies.follow')
+
+    router.post('movies/:id/unfollow', [controllers.MovieFollows, 'unfollow'])
+      .as('movies.unfollow')
   })
   .use(middleware.auth())
