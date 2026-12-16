@@ -226,3 +226,29 @@ Les mails sont envoyés par la file `mails`, grâce au worker. Cela évite de fa
 Ces tests confirment que les alertes sont traitées indépendamment pour chaque utilisateur et que plusieurs lancements ne provoquent pas de doublons dans les conditions testées.
 
 **Réponse à la question :** l'envoi des alertes ne ralentit pas les requêtes HTTP, car il n'est pas déclenché depuis un contrôleur. Le scheduler ajoute des jobs dans la file `mails`, puis un worker indépendant les exécute en arrière-plan. Le serveur peut donc continuer à répondre aux utilisateurs pendant l'envoi des mails.
+
+## Étape 10 — Commande d'envoi manuel des alertes
+
+Pour cette étape, j'ai créé une nouvelle commande Ace dans `commands/notify_movie_releases.ts`. Elle permet de lancer manuellement l'envoi des alertes de sortie des films, sans attendre la planification quotidienne de 8 h.
+
+La commande propose deux utilisations :
+- `node ace notify:movie-releases` : ajoute le traitement des alertes à la file `mails`.
+- `node ace notify:movie-releases --dry-run` : affiche les films et les adresses e-mail concernés, sans envoyer de mails ni modifier les suivis en base de données.
+
+Pour éviter de dupliquer le traitement, la commande réutilise le job `NotifyMovieReleases` créé à l'étape précédente. C'est donc le même fonctionnement que celui utilisé par le scheduler, avec les mêmes tentatives et la même protection contre les doublons.
+
+Avant de lancer le traitement, la commande recherche les suivis qui n'ont pas encore reçu leur alerte et dont le film est sorti ou sort aujourd'hui. Si aucun suivi ne correspond, elle affiche un message indiquant qu'il n'y a aucune alerte à envoyer.
+
+### Vérifications effectuées
+
+J'ai d'abord vérifié que la commande apparaissait bien dans la liste des commandes disponibles avec `node ace list`.
+
+Pour tester son fonctionnement, j'ai utilisé le film *Avengers : Doomsday*, suivi par deux utilisateurs. Sa date de sortie était déjà celle du jour. J'ai réinitialisé les indicateurs `alert_sent` et `alert_queued` des deux suivis afin de pouvoir refaire le test.
+
+J'ai ensuite effectué les vérifications suivantes :
+- `node ace notify:movie-releases --dry-run` : les deux alertes ont été affichées avec les bonnes adresses e-mail, sans envoyer de mail.
+- `node ace notify:movie-releases` : les deux alertes ont été ajoutées à la file `mails`.
+- J'ai relancé immédiatement la même commande : elle a indiqué qu'il n'y avait plus d'alerte à envoyer.
+- Le worker a traité les deux jobs et MailDev a reçu exactement deux nouveaux e-mails, un pour chaque utilisateur.
+
+Ces tests confirment que la commande fonctionne avec le système de files d'attente existant et que deux lancements consécutifs ne provoquent pas de doublons dans les conditions testées.
